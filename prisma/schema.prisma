@@ -1,0 +1,291 @@
+// Vendora data model.
+// Local dev uses SQLite (file: prisma/dev.db) so it runs with zero setup.
+// Production: set provider = "postgresql" and DATABASE_URL — the models are portable.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Identity ────────────────────────────────────────────────────────────────
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  phone        String?
+  passwordHash String
+  passwordChangedAt DateTime?
+  role         String         @default("BUYER") // BUYER | SELLER | ADMIN
+  status       String         @default("ACTIVE") // ACTIVE | SUSPENDED
+  lastLoginAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  sessions     Session[]
+  store        Store?
+  orders       Order[]
+  addresses    Address[]
+  cartItems    CartItem[]
+  wishlist     WishlistItem[]
+  reviews      Review[]
+  events       ProductEvent[]
+  auditLogs    AuditLog[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+/// Server-side sessions. Only a SHA-256 hash of the token is stored.
+model Session {
+  id        String   @id // sha256(token)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  userAgent String?
+
+  @@index([userId])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String   @default("Home") // Home | Work | Other
+  name      String
+  phone     String
+  line1     String
+  line2     String?
+  city      String
+  state     String
+  postal    String
+  country   String   @default("IN")
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ─── Catalogue ───────────────────────────────────────────────────────────────
+
+model Store {
+  id          String      @id @default(cuid())
+  ownerId     String      @unique
+  owner       User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  slug        String      @unique
+  description String      @default("")
+  createdAt   DateTime    @default(now())
+  products    Product[]
+  orderItems  OrderItem[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id             String              @id @default(cuid())
+  storeId        String
+  store          Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  categoryId     String?
+  category       Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  title          String
+  slug           String              @unique
+  brand          String?
+  subcategory    String? // finer department (e.g. "Headphones"), used for browse facets and recommendations
+  description    String
+  highlights     String              @default("[]") // JSON string[] (bullet points)
+  priceCents     Int // minor units (paise)
+  compareAtCents Int? // MRP / list price
+  stock          Int                 @default(0)
+  imageUrl       String
+  gallery        String              @default("[]") // JSON string[] of extra image URLs
+  status         String              @default("ACTIVE") // DRAFT | ACTIVE | HIDDEN (hidden = moderated)
+  featured       Boolean             @default(false)
+  rating         Float               @default(0)
+  ratingCount    Int                 @default(0)
+  salesRank      Int? // rank in its category at import time (lower = better)
+  sourceRef      String? // e.g. external SKU / ASIN for imported catalogues
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  orderItems     OrderItem[]
+  cartItems      CartItem[]
+  wishlistedBy   WishlistItem[]
+  reviews        Review[]
+  events         ProductEvent[]
+  similar        ProductSimilarity[] @relation("source")
+  similarTo      ProductSimilarity[] @relation("target")
+
+  @@index([status, createdAt])
+  @@index([categoryId, status])
+  @@index([categoryId, subcategory])
+  @@index([storeId])
+  @@index([featured])
+  @@index([salesRank])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rating    Int
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([productId, createdAt])
+}
+
+// ─── Shopping ────────────────────────────────────────────────────────────────
+
+/// Persistent cart for signed-in users (guests use a cookie, merged on sign-in).
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int
+  addedAt   DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  number        Int         @unique
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  status        String      @default("PENDING") // PENDING | PAID | SHIPPED | DELIVERED | CANCELLED
+  currency      String      @default("INR")
+  subtotalCents Int
+  shippingCents Int
+  taxCents      Int // GST component (prices are tax-inclusive)
+  totalCents    Int
+  paymentRef    String?
+  shipName      String
+  shipPhone     String      @default("")
+  shipLine1     String
+  shipCity      String
+  shipState     String      @default("")
+  shipPostal    String
+  shipCountry   String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  items         OrderItem[]
+  payments      Payment[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  storeId     String
+  store       Store    @relation(fields: [storeId], references: [id])
+  title       String // snapshot at time of purchase
+  imageUrl    String
+  unitCents   Int
+  quantity    Int
+  fulfillment String   @default("PROCESSING") // PROCESSING | SHIPPED | DELIVERED | CANCELLED
+
+  @@index([storeId, fulfillment])
+  @@index([orderId])
+  @@index([productId])
+}
+
+/// One row per payment attempt with the provider (Razorpay).
+model Payment {
+  id                String   @id @default(cuid())
+  orderId           String
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          String   @default("razorpay")
+  providerOrderId   String   @unique
+  providerPaymentId String?  @unique
+  amountCents       Int
+  currency          String   @default("INR")
+  status            String   @default("CREATED") // CREATED | CAPTURED | FAILED
+  mode              String   @default("test") // test | live | mock
+  errorReason       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([orderId])
+}
+
+// ─── Recommendations ─────────────────────────────────────────────────────────
+
+/// Implicit-feedback signal: VIEW | CART | WISHLIST | PURCHASE.
+/// visitorId is an anonymous first-party cookie so guests get recommendations too.
+model ProductEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  visitorId String?
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([visitorId, createdAt])
+  @@index([productId, type])
+}
+
+/// Precomputed item-to-item neighbours (hybrid score). Rebuilt by `npm run recs:build`.
+model ProductSimilarity {
+  productId String
+  product   Product @relation("source", fields: [productId], references: [id], onDelete: Cascade)
+  similarId String
+  similar   Product @relation("target", fields: [similarId], references: [id], onDelete: Cascade)
+  score     Float
+  content   Float
+  collab    Float
+
+  @@id([productId, similarId])
+  @@index([productId, score])
+}
+
+// ─── Governance ──────────────────────────────────────────────────────────────
+
+/// Append-only record of privileged actions (admin + seller mutations).
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  target    String?
+  meta      String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId])
+}

@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+*.db
+*.db-journal
+.env
+.env*.local
+next-env.d.ts
+*.tsbuildinfo
+
+# local tooling and generated data
+.claude/
+.impeccable/
+.mcp.json
+prisma/data/
+prisma/*.db
+scratch*

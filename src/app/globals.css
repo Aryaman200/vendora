@@ -1,0 +1,208 @@
+@import "tailwindcss";
+
+/* ── Fonts (self-hosted, variable) ───────────────────────────────────────── */
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("/fonts/hanken-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("/fonts/hanken-grotesk-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+20A0-20AB, U+20AD-20C4;
+}
+
+/* ── Tokens ──────────────────────────────────────────────────────────────── */
+@theme {
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque", "Hanken Grotesk", ui-sans-serif, sans-serif;
+
+  /* Cool neutrals: white packshots read as crisp objects on a grey ground. Swap per client. */
+  --color-paper: #eff1f4;
+  --color-surface: #ffffff;
+  --color-ink: #11151b;
+  --color-ink-2: #333a44;
+  --color-muted: #59626e; /* 5.6:1 on paper, 6.2:1 on surface */
+  --color-line: #dde1e7;
+  --color-line-strong: #c3cad3;
+  --color-sunk: #e7eaef;
+  --color-field: #7d8693; /* form control borders: 3.7:1 on surface (WCAG 1.4.11) */
+
+  --shadow-pill: 0 1px 2px rgb(17 21 27 / 0.12);
+  --shadow-lift: 0 8px 24px -10px rgb(17 21 27 / 0.22);
+  --shadow-pop: 0 16px 40px -14px rgb(17 21 27 / 0.3);
+
+  --color-brand-50: #fff3ec;
+  --color-brand-100: #ffe3d3;
+  --color-brand-200: #fec4a6;
+  --color-brand-500: #e0541b;
+  --color-brand-600: #c2410c; /* 5.1:1 with white */
+  --color-brand-700: #9a330a;
+
+  --color-good: #157a3c;
+  --color-star: #e19a0c;
+
+  --animate-rise: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/*
+ * Concentric radius system.
+ * Every padded surface derives its outer radius from the inner control radius plus its padding:
+ *   outer = --r-inner + --pad
+ * so a button/image/input sitting at the padding inset shares the same corner centre as the card.
+ */
+:root {
+  --r-inner: 10px;
+  --pad: 16px;
+  --r-surface-flush: 16px; /* surfaces whose content runs edge to edge (tables, media) */
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  body {
+    @apply bg-paper font-sans text-ink;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  input, textarea, select {
+    caret-color: var(--color-brand-600);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8;
+  }
+  .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+  }
+
+  /* Surfaces */
+  .surface {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: calc(var(--r-inner) + var(--pad));
+    padding: var(--pad);
+  }
+  .surface-flush {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--r-surface-flush);
+    overflow: hidden;
+  }
+  .pad-2 { --pad: 8px; }
+  .pad-3 { --pad: 12px; }
+  .pad-4 { --pad: 16px; }
+  .pad-5 { --pad: 20px; }
+  .pad-6 { --pad: 24px; }
+  .pad-8 { --pad: 32px; }
+  .r-inner { border-radius: var(--r-inner); }
+  /* For a child inset deeper than the surface padding (e.g. a menu item inside a padded list). */
+  .r-nested { border-radius: max(4px, calc(var(--r-inner) + var(--pad) - var(--inset, var(--pad)))); }
+
+  /* Product grid: column count snaps to 2 / 3 / 4 / 5 / 6 by available width, rows always fill. */
+  .product-grid {
+    container-type: inline-size;
+  }
+  .product-grid > ul {
+    display: grid;
+    gap: 20px 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container (min-width: 620px) { .product-grid > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @container (min-width: 860px) { .product-grid > ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container (min-width: 1100px) { .product-grid > ul { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @container (min-width: 1320px) { .product-grid > ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+  /* Product rail: one row whose cards resize to exactly fill the visible width. */
+  .product-rail {
+    container-type: inline-size;
+  }
+  .product-rail > ul {
+    --cols: 2.2;
+    --gap: 14px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+    gap: var(--gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .product-rail > ul::-webkit-scrollbar { display: none; }
+  .product-rail > ul > li { scroll-snap-align: start; }
+  @container (min-width: 620px) { .product-rail > ul { --cols: 3; } }
+  @container (min-width: 860px) { .product-rail > ul { --cols: 4; } }
+  @container (min-width: 1100px) { .product-rail > ul { --cols: 5; } }
+  @container (min-width: 1320px) { .product-rail > ul { --cols: 6; } }
+
+  /* Data tables (seller/admin) */
+  .table-base { @apply w-full text-left text-sm; }
+  .table-base th {
+    @apply border-b border-line bg-sunk/60 px-4 py-2.5 text-xs font-semibold text-muted;
+  }
+  .table-base td { @apply border-b border-line/70 px-4 py-3 align-middle whitespace-nowrap; }
+  .table-base tbody tr:last-child td { border-bottom: 0; }
+  .table-base tbody tr { transition: background-color 120ms; }
+  .table-base tbody tr:hover { background: color-mix(in oklab, var(--color-sunk) 55%, transparent); }
+
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
