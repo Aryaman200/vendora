@@ -4,12 +4,12 @@ const PROTECTED = ["/seller", "/admin", "/account", "/checkout", "/orders", "/wi
 const SESSION_COOKIES = ["vendora_session", "__Host-vendora_session"];
 
 /**
- * Edge middleware:
+ * Proxy (formerly middleware):
  *  1. Per-request nonce-based Content-Security-Policy.
  *  2. Optimistic auth redirect (cookie presence only). Real authorization
  *     happens server-side in every layout/page/action via requireUser().
  */
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
   if (PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {

@@ -5,21 +5,29 @@ import { setOrderStatus } from "@/app/actions/admin";
 import { Card, PageHeader, StatusBadge } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { AdminSearch } from "../search";
+import { Pagination } from "@/components/pagination";
 
 export const metadata = { title: "Orders" };
 
-export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+const PER_PAGE = 50;
+
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
   await requireAdmin();
-  const { q, status } = await searchParams;
+  const { q, status, page: pageParam } = await searchParams;
   const statusFilter = ORDER_STATUSES.find((s) => s === status);
   const num = q && /^\d+$/.test(q) ? Number(q) : undefined;
+  const where = {
+    ...(statusFilter && { status: statusFilter }),
+    ...(q && (num ? { number: num } : { user: { email: { contains: q.slice(0, 100) } } })),
+  };
+  const total = await db.order.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const page = Math.min(totalPages, Math.max(1, Number(pageParam) || 1));
   const orders = await db.order.findMany({
-    where: {
-      ...(statusFilter && { status: statusFilter }),
-      ...(q && (num ? { number: num } : { user: { email: { contains: q.slice(0, 100) } } })),
-    },
+    where,
     orderBy: { createdAt: "desc" },
-    take: 100,
+    skip: (page - 1) * PER_PAGE,
+    take: PER_PAGE,
     select: { id: true, number: true, status: true, totalCents: true, createdAt: true, paymentRef: true, user: { select: { name: true, email: true } }, _count: { select: { items: true } } },
   });
   return (
@@ -61,6 +69,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
           </tbody>
         </table>
       </Card>
+      <Pagination page={page} totalPages={totalPages} params={{ q, status: statusFilter }} />
     </>
   );
 }

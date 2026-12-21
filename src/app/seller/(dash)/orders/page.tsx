@@ -6,17 +6,26 @@ import { FULFILLMENT_STATUSES, cn, formatDate, formatPrice } from "@/lib/utils";
 import { updateFulfillment } from "@/app/actions/seller";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { Pagination } from "@/components/pagination";
 
 export const metadata = { title: "Orders" };
 
-export default async function SellerOrders({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+const PER_PAGE = 50;
+
+export default async function SellerOrders({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
   const { storeId } = await requireSeller();
-  const { status } = await searchParams;
+  const { status, page: pageParam } = await searchParams;
   const filter = FULFILLMENT_STATUSES.find((s) => s === status);
+  // Unpaid checkouts are not orders yet: they only appear once payment is captured.
+  const where = { storeId, order: { status: { not: "PENDING" } }, ...(filter && { fulfillment: filter }) };
+  const total = await db.orderItem.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const page = Math.min(totalPages, Math.max(1, Number(pageParam) || 1));
   const items = await db.orderItem.findMany({
-    where: { storeId, ...(filter && { fulfillment: filter }) },
+    where,
     orderBy: [{ order: { createdAt: "desc" } }, { id: "asc" }],
-    take: 100,
+    skip: (page - 1) * PER_PAGE,
+    take: PER_PAGE,
     // Sellers only see what they need to fulfil — no customer email or payment refs.
     select: {
       id: true, title: true, imageUrl: true, quantity: true, unitCents: true, fulfillment: true,
@@ -54,6 +63,9 @@ export default async function SellerOrders({ searchParams }: { searchParams: Pro
                   <td className="tabular-nums">{formatPrice(i.unitCents * i.quantity)}</td>
                   <td><StatusBadge status={i.fulfillment} /></td>
                   <td>
+                    {i.order.status === "CANCELLED" || i.fulfillment === "CANCELLED" ? (
+                      <p className="text-right text-xs text-muted">Cancelled, no action needed</p>
+                    ) : (
                     <form action={updateFulfillment} className="flex justify-end gap-2">
                       <input type="hidden" name="id" value={i.id} />
                       <select name="status" defaultValue={i.fulfillment} aria-label="Fulfillment status" className="h-8 rounded-[7px] border border-field bg-surface px-2 text-xs">
@@ -61,6 +73,7 @@ export default async function SellerOrders({ searchParams }: { searchParams: Pro
                       </select>
                       <SubmitButton size="sm" variant="secondary">Save</SubmitButton>
                     </form>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -68,6 +81,7 @@ export default async function SellerOrders({ searchParams }: { searchParams: Pro
           </table>
         </Card>
       )}
+      <Pagination page={page} totalPages={totalPages} params={{ status: filter }} />
     </>
   );
 }

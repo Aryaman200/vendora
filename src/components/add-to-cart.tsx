@@ -4,6 +4,7 @@ import Link from "next/link";
 import { addToCart, type CartActionState } from "@/app/actions/cart";
 import { SubmitButton } from "./submit-button";
 import { CheckIcon, BagIcon } from "./icons";
+import { announceCartCount } from "./cart-link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,6 +32,7 @@ export function AddToCart({
   const [justAdded, setJustAdded] = useState(false);
   useEffect(() => {
     if (!state?.ok) return;
+    if (typeof state.count === "number") announceCartCount(state.count);
     setJustAdded(true);
     const t = setTimeout(() => setJustAdded(false), 2200);
     return () => clearTimeout(t);

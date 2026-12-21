@@ -58,7 +58,7 @@ async function Hero({ name }: { name?: string }) {
   }));
 
   return (
-    <section className="surface pad-4 grid gap-4 overflow-hidden border-transparent bg-ink text-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <section className="surface pad-4 grid grid-cols-[minmax(0,1fr)] gap-4 overflow-hidden border-transparent bg-ink text-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col justify-between gap-10 px-4 pb-4 pt-6 sm:px-6 sm:pt-8 lg:pb-6">
         <div>
           <h1 className="font-display text-[40px] font-semibold leading-[1.02] tracking-[-0.02em] text-balance sm:text-[56px]">

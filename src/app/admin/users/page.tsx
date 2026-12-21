@@ -5,20 +5,28 @@ import { setUserRole, setUserStatus } from "@/app/actions/admin";
 import { Card, PageHeader, StatusBadge } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { AdminSearch } from "../search";
+import { Pagination } from "@/components/pagination";
 
 export const metadata = { title: "Users" };
 
-export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string; role?: string }> }) {
+const PER_PAGE = 50;
+
+export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; page?: string }> }) {
   const admin = await requireAdmin();
-  const { q, role } = await searchParams;
+  const { q, role, page: pageParam } = await searchParams;
   const roleFilter = ROLES.find((r) => r === role);
+  const where = {
+    ...(q && { OR: [{ email: { contains: q.slice(0, 100) } }, { name: { contains: q.slice(0, 100) } }] }),
+    ...(roleFilter && { role: roleFilter }),
+  };
+  const total = await db.user.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const page = Math.min(totalPages, Math.max(1, Number(pageParam) || 1));
   const users = await db.user.findMany({
-    where: {
-      ...(q && { OR: [{ email: { contains: q.slice(0, 100) } }, { name: { contains: q.slice(0, 100) } }] }),
-      ...(roleFilter && { role: roleFilter }),
-    },
+    where,
     orderBy: { createdAt: "desc" },
-    take: 100,
+    skip: (page - 1) * PER_PAGE,
+    take: PER_PAGE,
     // Explicit select: never send password hashes anywhere near the UI.
     select: { id: true, name: true, email: true, role: true, status: true, createdAt: true, store: { select: { name: true } }, _count: { select: { orders: true } } },
   });
@@ -78,6 +86,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           </tbody>
         </table>
       </Card>
+      <Pagination page={page} totalPages={totalPages} params={{ q, role: roleFilter }} />
     </>
   );
 }

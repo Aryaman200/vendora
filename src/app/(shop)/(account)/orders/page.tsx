@@ -25,20 +25,23 @@ export default async function OrdersPage() {
         <ul className="space-y-3">
           {orders.map((o) => (
             <li key={o.id}>
-              <Link href={`/orders/${o.id}`} className="flex items-center gap-5 surface pad-5 transition-colors hover:border-line-strong">
-                <div className="flex -space-x-3">
-                  {o.items.map((i) => (
-                    <div key={i.id} className="relative size-12 overflow-hidden rounded-xl bg-sunk ring-2 ring-white">
+              <Link href={`/orders/${o.id}`} className="flex items-center gap-3 surface pad-5 transition-colors hover:border-line-strong sm:gap-5">
+                <div className="flex shrink-0 -space-x-3">
+                  {o.items.map((i, n) => (
+                    <div key={i.id} className={`relative size-12 overflow-hidden rounded-xl bg-sunk ring-2 ring-white ${n >= 2 ? "max-sm:hidden" : ""}`}>
                       <Image src={i.imageUrl} alt="" fill sizes="48px" className="object-cover" />
                     </div>
                   ))}
                 </div>
-                <div className="flex-1">
-                  <p className="font-medium">Order #{o.number}</p>
-                  <p className="text-sm text-muted">{formatDate(o.createdAt)}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="whitespace-nowrap font-medium">Order #{o.number}</p>
+                  <p className="whitespace-nowrap text-sm text-muted">{formatDate(o.createdAt)}</p>
                 </div>
-                <StatusBadge status={o.status} />
-                <p className="w-24 text-right font-medium tabular-nums">{formatPrice(o.totalCents)}</p>
+                {/* Stacked on phones so the total never clips; side by side from sm up. */}
+                <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-5">
+                  <StatusBadge status={o.status} />
+                  <p className="text-right font-medium tabular-nums sm:w-24">{formatPrice(o.totalCents)}</p>
+                </div>
               </Link>
             </li>
           ))}

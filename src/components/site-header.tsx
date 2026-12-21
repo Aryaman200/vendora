@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { cartCount } from "@/lib/cart";
+import { CartLink } from "./cart-link";
 import { db } from "@/lib/db";
 import { logout } from "@/app/actions/auth";
 import { Logo } from "./logo";
 import { MenuDismiss } from "./menu-dismiss";
-import { BagIcon, ChevronDownIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "./icons";
+import { ChevronDownIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "./icons";
 
 const menuItem = "block rounded-[var(--r-inner)] px-3 py-2 text-sm text-ink-2 hover:bg-sunk hover:text-ink";
 
@@ -87,15 +88,7 @@ export async function SiteHeader() {
               <HeartIcon />
             </Link>
           )}
-          <Link href="/cart" className="relative flex h-10 items-center gap-2.5 rounded-[var(--r-inner)] px-2.5 text-sm font-semibold hover:bg-sunk" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}>
-            <BagIcon />
-            <span className="hidden lg:inline">Cart</span>
-            {count > 0 && (
-              <span className="tabular absolute left-[22px] top-0.5 grid min-w-[18px] place-items-center rounded-full bg-brand-600 px-1 text-[11px] font-bold leading-[18px] text-white ring-2 ring-paper">
-                {count > 99 ? "99+" : count}
-              </span>
-            )}
-          </Link>
+          <CartLink initialCount={count} />
         </nav>
       </div>
       <div className="container-x pb-3 sm:hidden">{search}</div>

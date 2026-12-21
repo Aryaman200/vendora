@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { submitReview } from "@/app/actions/account";
 import { Alert, Field, Input, StarShape, Textarea, buttonClass } from "./ui";
 import { SubmitButton } from "./submit-button";
@@ -40,9 +41,12 @@ function StarInput({ value, onChange, invalid }: { value: number; onChange: (n: 
 export function ReviewForm({ productId, existing, onDone }: { productId: string; existing?: { rating: number; title: string; body: string }; onDone?: () => void }) {
   const [state, action] = useActionState<FormState, FormData>(submitReview, undefined);
   const [rating, setRating] = useState(existing?.rating ?? Number(state?.values?.rating ?? 0));
+  const router = useRouter();
   useEffect(() => {
-    if (state?.ok) onDone?.();
-  }, [state, onDone]);
+    if (!state?.ok) return;
+    onDone?.();
+    router.refresh(); // updates the rating summary and review list
+  }, [state, onDone, router]);
   const e = state?.errors;
   const v = state?.values;
   return (

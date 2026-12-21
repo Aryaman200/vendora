@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { deleteReview } from "@/app/actions/account";
 import { ReviewForm } from "./review-form";
 import { SubmitButton } from "./submit-button";
@@ -11,6 +12,7 @@ type Existing = { rating: number; title: string; body: string };
 export function ReviewComposer({ productId, existing }: { productId: string; existing: Existing | null }) {
   const [editing, setEditing] = useState(!existing);
   const [justPosted, setJustPosted] = useState(false);
+  const router = useRouter();
 
   if (existing && !editing)
     return (
@@ -21,7 +23,12 @@ export function ReviewComposer({ productId, existing }: { productId: string; exi
         <p className="mt-1 line-clamp-3 text-sm text-ink-2">{existing.body}</p>
         <div className="mt-3 flex gap-1">
           <button type="button" onClick={() => setEditing(true)} className={buttonClass("secondary", "sm")}>Edit</button>
-          <form action={deleteReview}>
+          <form
+            action={async (fd) => {
+              await deleteReview(fd);
+              router.refresh();
+            }}
+          >
             <input type="hidden" name="productId" value={productId} />
             <SubmitButton variant="ghost" size="sm" className="text-red-700 hover:bg-red-50 hover:text-red-800">Delete</SubmitButton>
           </form>

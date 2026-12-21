@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { cartCount, readCart, setCartQty } from "@/lib/cart";
@@ -29,24 +28,26 @@ export async function addToCart(_: CartActionState, formData: FormData): Promise
   if (next === current) return { ok: false, message: `Only ${product.stock} available.` };
   await setCartQty(id.data, next);
   await recordEvent(id.data, "CART");
-  revalidatePath("/", "layout");
+  // No revalidatePath here: re-rendering the whole page on every add made the button wait on
+  // streamed product rails. The header badge updates from the returned count instead, and the
+  // cart page is always rendered fresh on navigation.
   return { ok: true, count: await cartCount(), nonce: Date.now() };
 }
 
 export async function updateCartQty(formData: FormData) {
   const id = idSchema.safeParse(formData.get("productId"));
   const qty = qtySchema.safeParse(formData.get("qty"));
-  if (!id.success || !qty.success) return;
+  if (!id.success || !qty.success) return null;
   const product = await db.product.findUnique({ where: { id: id.data }, select: { stock: true } });
   await setCartQty(id.data, Math.min(qty.data, product?.stock ?? 0));
-  revalidatePath("/", "layout");
+  return cartCount(); // the client refreshes the cart page itself (see CartLineControls)
 }
 
 export async function removeFromCart(formData: FormData) {
   const id = idSchema.safeParse(formData.get("productId"));
-  if (!id.success) return;
+  if (!id.success) return null;
   await setCartQty(id.data, 0);
-  revalidatePath("/", "layout");
+  return cartCount();
 }
 
 
@@ -62,6 +63,6 @@ export async function toggleWishlist(formData: FormData) {
     await db.wishlistItem.create({ data: { userId: user.id, productId: id.data } });
     await recordEvent(id.data, "WISHLIST");
   }
-  revalidatePath("/wishlist");
+  // The button calls router.refresh(); /wishlist is dynamic and always rendered fresh.
   return { ok: true, saved: !existing, signedIn: true };
 }

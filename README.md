@@ -1,6 +1,6 @@
 # Vendora — multi-vendor e-commerce template
 
-A modern, fast and secure marketplace starter for India (INR, GST-inclusive prices, Razorpay), built with Next.js 15, Prisma and Tailwind CSS v4. It has three surfaces:
+A modern, fast and secure marketplace starter for India (INR, GST-inclusive prices, Razorpay), built with Next.js 16, Prisma and Tailwind CSS v4. It has three surfaces:
 
 | Surface | Path | Who |
 |---|---|---|
@@ -29,7 +29,7 @@ npm run setup            # creates the SQLite DB and seeds demo data (~1 min)
 npm run dev              # http://localhost:3000
 ```
 
-Demo accounts (password `Password123`): `admin@vendora.dev`, `seller@vendora.dev`, `buyer@vendora.dev`, plus nine more sellers (one store each). `npm run db:seed` restores the demo data at any time.
+Demo accounts (password `Password123`): `admin@vendora.dev`, `seller@vendora.dev`, `buyer@vendora.dev`, plus nine more sellers (one store each). `npm run db:seed` restores the demo data at any time. The sign-in page lists these accounts in development; a production build hides them unless `SHOW_DEMO_ACCOUNTS="true"`.
 
 The demo buyer has saved addresses, past orders and a browsing history, so the home page shows personal recommendations right away.
 
@@ -37,7 +37,7 @@ Production build: `npm run build && npm start` (set `ALLOW_MOCK_PAYMENTS="true"`
 
 ## Stack
 
-- **Next.js 15.5 (App Router)** with React Server Components and Server Actions — almost all UI renders on the server; client JS is limited to forms and nav state (~103 kB first load, shared).
+- **Next.js 16 (App Router)** with React Server Components and Server Actions — almost all UI renders on the server; client JS is limited to forms and nav state (~103 kB first load, shared).
 - **TypeScript (strict)**, **Tailwind CSS v4**, **Prisma 6** ORM, **Zod 4** validation.
 - SQLite for zero-config local dev. For production change `provider = "postgresql"` in `prisma/schema.prisma` and set `DATABASE_URL`.
 
@@ -115,12 +115,12 @@ Users (with phone and last sign-in), sessions, saved addresses, persistent carts
 |---|---|
 | Passwords | bcrypt (cost 12); password policy enforced server-side |
 | Sessions | Random 256-bit tokens in `httpOnly`, `SameSite=Lax`, `Secure` (`__Host-` prefixed in prod) cookies; only a SHA-256 hash is stored in the DB; server-side revocation, "sign out everywhere", sessions killed on role change / suspension |
-| Authorization | Every page **and** every server action calls `requireUser / requireSeller / requireAdmin` (`src/lib/auth.ts`). Middleware only does an optimistic redirect. Seller queries are scoped by `storeId` in the `WHERE` clause (no IDOR); buyers can only read their own orders |
+| Authorization | Every page **and** every server action calls `requireUser / requireSeller / requireAdmin` (`src/lib/auth.ts`). The proxy only does an optimistic redirect. Seller queries are scoped by `storeId` in the `WHERE` clause (no IDOR); buyers can only read their own orders |
 | Privilege escalation | Users can self-register only as BUYER or SELLER; admins can't demote/suspend themselves; sellers can't un-hide moderated products |
 | User enumeration | Generic login errors + constant-time bcrypt even for unknown emails |
 | Brute force | Rate limiting on login (per IP **and** per account), sign-up, cart, reviews and checkout (`src/lib/rate-limit.ts`). The client IP comes from `X-Real-IP` or the right-most `X-Forwarded-For` hop, so a spoofed header can’t reset the limit |
 | CSRF | Server Actions only accept POST with Origin/Host checks; `SameSite=Lax` cookies; `form-action 'self'` |
-| XSS | React escaping, per-request **nonce-based CSP** with `strict-dynamic` (`src/middleware.ts`), JSON-LD escaped |
+| XSS | React escaping, per-request **nonce-based CSP** with `strict-dynamic` (`src/proxy.ts`), JSON-LD escaped |
 | Clickjacking & headers | `frame-ancestors 'none'`, `X-Frame-Options: DENY`, HSTS, `nosniff`, Referrer-Policy, Permissions-Policy, COOP; `X-Powered-By` removed |
 | Input validation | Zod on every action; query params parsed with safe fallbacks; open-redirects blocked (`safeRedirectPath` also rejects control characters and backslashes) |
 | Price tampering | Carts store only IDs + quantities; prices, stock and totals are always recomputed from the DB |
@@ -147,7 +147,7 @@ Users (with phone and last sign-in), sessions, saved addresses, persistent carts
 5. **Email**: order confirmations, email verification and password reset (e.g. Resend + React Email).
 6. **Auth hardening** (optional): 2FA/passkeys for admins, or move to Auth.js / Clerk if you need OAuth providers.
 7. **Ops**: error monitoring (Sentry), uptime checks, DB backups, `npm audit` in CI.
-8. **Dependencies**: `npm audit` currently reports advisories in Prisma 6’s config tooling (`effect`, `deepmerge-ts`) and in the PostCSS copy bundled with Next 15. Both run at build time on your own files, not on user input; they clear with the Prisma 7 and Next 16 upgrades.
+8. **Dependencies**: `npm audit` currently reports advisories in Prisma 6’s config tooling (`effect`, `deepmerge-ts`) and in the PostCSS copy bundled with Next 15. Both run at build time on your own files, not on user input; they clear with the Prisma 7 upgrade.
 9. **Catalogue**: replace the demo data with your client’s own products (see Catalogue).
 
 ## Project layout
@@ -155,7 +155,7 @@ Users (with phone and last sign-in), sessions, saved addresses, persistent carts
 ```
 prisma/                schema + seed (prisma/data/ is generated by the catalog scripts)
 scripts/               catalogue import/crawl, moderation, recommender build and evaluation
-src/middleware.ts      CSP nonce + optimistic auth redirect
+src/proxy.ts           CSP nonce + optimistic auth redirect (Next 16 "proxy", formerly middleware)
 src/lib/               db, auth/sessions, cart, validators, rate-limit, audit, payments, content policy
 src/lib/recommender/   content, collaborative and co-visitation models, ranking, simulation
 src/app/actions/       server actions (auth, cart, checkout, seller, admin)
@@ -165,10 +165,6 @@ src/app/seller/        seller dashboard
 src/app/admin/         admin panel
 src/components/        UI primitives, header/footer, dashboard shell, product card
 ```
-
-## Known issues
-
-- On some product pages the **Add to cart** button can stay in its loading state after the item has been added (the cart is updated on the server; reloading the page shows it). Under investigation.
 
 ## Licence and data
 

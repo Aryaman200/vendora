@@ -70,7 +70,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   return { id: u.id, email: u.email, name: u.name, role: u.role as Role, storeId: u.store?.id ?? null };
 });
 
-/** Authorization guard for pages and server actions. Never trust the client or middleware alone. */
+/** Authorization guard for pages and server actions. Never trust the client or the proxy alone. */
 export async function requireUser(roles?: Role[], nextPath?: string) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`);

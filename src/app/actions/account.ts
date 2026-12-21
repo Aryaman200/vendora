@@ -120,8 +120,9 @@ export async function submitReview(_: FormState | undefined, formData: FormData)
     const count = p.ratingCount + (prev ? 0 : 1);
     await tx.product.update({ where: { id: r.productId }, data: { rating: Math.round((total / count) * 100) / 100, ratingCount: count } });
   });
-  const p = await db.product.findUnique({ where: { id: r.productId }, select: { slug: true } });
-  if (p) revalidatePath(`/products/${p.slug}`);
+  // The review form refreshes the product page itself; revalidating from here re-rendered the whole
+  // page (with its streamed recommendation rails) inside the action response, which could hang.
+  revalidatePath("/account/reviews");
   return { ok: true, message: "Thanks, your review is live." };
 }
 
@@ -139,5 +140,5 @@ export async function deleteReview(formData: FormData) {
     await tx.product.update({ where: { id: productId.data }, data: { rating: Math.round(rating * 100) / 100, ratingCount: count } });
     return p.slug;
   });
-  if (slug) revalidatePath(`/products/${slug}`);
+  if (slug) revalidatePath("/account/reviews");
 }

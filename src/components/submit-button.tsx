@@ -11,11 +11,12 @@ export function SubmitButton({
   variant = "primary",
   size = "md",
   className,
+  disabled,
   ...props
 }: ComponentProps<"button"> & { pendingText?: string; variant?: Parameters<typeof buttonClass>[0]; size?: Parameters<typeof buttonClass>[1] }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending || props.disabled} aria-busy={pending} className={buttonClass(variant, size, className)} {...props}>
+    <button type="submit" {...props} disabled={pending || disabled} aria-busy={pending} className={buttonClass(variant, size, className)}>
       <span className={cn("inline-flex items-center gap-2", pending && "invisible")}>{children}</span>
       {pending && (
         <span className="absolute inset-0 grid place-items-center">

@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { ProductGrid, productCardSelect } from "@/components/product-card";
 import { EmptyState } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const store = await db.store.findUnique({ where: { slug: (await params).slug }, select: { name: true, description: true } });
+  return store ? { title: store.name, description: store.description ?? undefined } : { title: "Store not found" };
+}
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
   const store = await db.store.findUnique({

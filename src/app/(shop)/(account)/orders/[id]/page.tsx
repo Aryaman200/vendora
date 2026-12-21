@@ -18,7 +18,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
   return (
     <div>
-      {placed && <div className="mb-6"><Alert tone="green">Thank you! Your order has been placed and a confirmation is on its way.</Alert></div>}
+      {placed && <div className="mb-6"><Alert tone="green">Thank you! Your order is placed and paid. You can follow it from this page.</Alert></div>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-[30px] font-semibold">Order #{order.number}</h1>

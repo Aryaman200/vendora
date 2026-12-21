@@ -1,17 +1,23 @@
 "use client";
 import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { announceCartCount } from "@/components/cart-link";
 import { removeFromCart, updateCartQty } from "@/app/actions/cart";
 import { cn } from "@/lib/utils";
 
 /** Quantity changes apply immediately (no separate "Update" button). */
 export function CartLineControls({ productId, qty, max }: { productId: string; qty: number; max: number }) {
   const [pending, start] = useTransition();
-  const run = (fn: (fd: FormData) => Promise<void>, q?: number) =>
+  const router = useRouter();
+  // The action only writes; a router refresh then re-renders the cart (totals, lines) like a navigation.
+  const run = (fn: (fd: FormData) => Promise<number | null>, q?: number) =>
     start(async () => {
       const fd = new FormData();
       fd.set("productId", productId);
       if (q !== undefined) fd.set("qty", String(q));
-      await fn(fd);
+      const count = await fn(fd);
+      if (typeof count === "number") announceCartCount(count);
+      router.refresh();
     });
   return (
     <div className={cn("flex items-center gap-3 transition-opacity", pending && "opacity-60")} aria-busy={pending}>

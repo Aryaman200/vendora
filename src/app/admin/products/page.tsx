@@ -8,17 +8,25 @@ import { Card, PageHeader, StatusBadge } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { StarIcon } from "@/components/icons";
 import { AdminSearch } from "../search";
+import { Pagination } from "@/components/pagination";
 
 export const metadata = { title: "Products" };
 
-export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+const PER_PAGE = 50;
+
+export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
   await requireAdmin();
-  const { q, status } = await searchParams;
+  const { q, status, page: pageParam } = await searchParams;
   const statusFilter = PRODUCT_STATUSES.find((s) => s === status);
+  const where = { ...(q && { title: { contains: q.slice(0, 100) } }), ...(statusFilter && { status: statusFilter }) };
+  const total = await db.product.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const page = Math.min(totalPages, Math.max(1, Number(pageParam) || 1));
   const products = await db.product.findMany({
-    where: { ...(q && { title: { contains: q.slice(0, 100) } }), ...(statusFilter && { status: statusFilter }) },
+    where,
     orderBy: { createdAt: "desc" },
-    take: 100,
+    skip: (page - 1) * PER_PAGE,
+    take: PER_PAGE,
     select: { id: true, title: true, slug: true, imageUrl: true, priceCents: true, stock: true, status: true, featured: true, store: { select: { name: true } } },
   });
   return (
@@ -70,6 +78,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
           </tbody>
         </table>
       </Card>
+      <Pagination page={page} totalPages={totalPages} params={{ q, status: statusFilter }} />
     </>
   );
 }
